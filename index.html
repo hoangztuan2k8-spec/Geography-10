@@ -208,6 +208,28 @@
             </div>
         </section>
 
+
+        <!-- KHU VỰC LUYỆN TẬP THEO TỪNG DẠNG: đề mới, số liệu được xáo trộn -->
+        <section id="practice-lab" class="mb-7 bg-white rounded-2xl border border-indigo-200 shadow-sm overflow-hidden">
+            <div class="p-4 sm:p-6 bg-gradient-to-r from-indigo-50 via-sky-50 to-emerald-50 border-b border-indigo-100">
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                        <h2 class="text-lg font-extrabold text-slate-900">LUYỆN TẬP THEO TỪNG DẠNG</h2>
+                        <p class="text-sm text-slate-600 mt-1">Chọn dạng bài → chọn câu → nhập đáp án → bấm “Xem kết quả”. Mỗi lần tạo đề mới sẽ đảo câu và đổi số liệu.</p>
+                    </div>
+                    <button type="button" id="practice-new-set" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold shadow-sm">↻ Tạo đề mới</button>
+                </div>
+            </div>
+            <div class="p-4 sm:p-6">
+                <div id="practice-sections" class="flex flex-wrap gap-2 mb-4"></div>
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                    <h3 id="practice-section-title" class="font-bold text-slate-900">Chọn một dạng bài</h3>
+                    <span id="practice-count" class="text-xs text-slate-500"></span>
+                </div>
+                <div id="practice-questions" class="space-y-3"></div>
+            </div>
+        </section>
+
         <!-- Bố cục 2 cột: Trái (Bộ lọc + Danh sách câu hỏi) / Phải (Bảng điều hướng nhanh 1–40) -->
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
 
@@ -574,6 +596,7 @@
             const ok = isAnswerCorrect(q.answer, userState[id].input);
             userState[id].status = ok ? 'correct' : 'wrong';
             if (!ok) userState[id].showHint = true;
+            saveProgress();
 
             updateStats();
             updateNavButton(id);
@@ -589,6 +612,7 @@
         function toggleHint(id) {
             if (!userState[id]) return;
             userState[id].showHint = !userState[id].showHint;
+            saveProgress();
             updateSingleCard(id);
         }
 
@@ -653,7 +677,8 @@
             container.addEventListener('input', (e) => {
                 if (e.target.classList.contains('answer-input')) {
                     const id = Number(e.target.dataset.qid);
-                    userState[id].input = e.target.value;\n                    saveProgress();
+                    userState[id].input = e.target.value;
+                    saveProgress();
                 }
             });
             container.addEventListener('keydown', (e) => {
@@ -688,6 +713,7 @@
             document.getElementById('modal-cancel').addEventListener('click', () => modal.classList.add('hidden'));
             document.getElementById('modal-confirm').addEventListener('click', () => {
                 modal.classList.add('hidden');
+                localStorage.removeItem('dia-li-10-bo-1-progress');
                 initState();
                 updateStats();
                 renderNavGrid();
@@ -696,12 +722,130 @@
             });
         }
 
+
+        // ============================================================
+        // 6. PHÒNG LUYỆN TẬP THEO DẠNG - sinh đề mới với số liệu đổi
+        // ============================================================
+        const PRACTICE_SECTIONS = [
+            { id: 'range', title: '1. Biên độ nhiệt năm', make: () => {
+                const hi = randInt(25, 36) / 1, lo = randInt(3, 18) / 1;
+                return practiceQ(`Nhiệt độ trung bình tháng cao nhất là ${fmt(hi)}°C, thấp nhất là ${fmt(lo)}°C. Tính biên độ nhiệt năm (°C).`, hi-lo, `${fmt(hi)} - ${fmt(lo)} = ${fmt(hi-lo)}°C`);
+            }},
+            { id: 'sumavg', title: '2. Tổng & trung bình cộng', make: () => {
+                const a=randInt(18,95)/10, b=randInt(18,95)/10, c=randInt(18,95)/10;
+                const total=a+b+c;
+                return Math.random()<.5
+                    ? practiceQ(`Lượng mưa ba tháng lần lượt là ${fmt(a)}, ${fmt(b)}, ${fmt(c)} mm. Tính tổng lượng mưa (làm tròn 1 chữ số thập phân).`, total, `${fmt(a)} + ${fmt(b)} + ${fmt(c)} = ${fmt(total)}`)
+                    : practiceQ(`Nhiệt độ ba tháng lần lượt là ${fmt(a)}, ${fmt(b)}, ${fmt(c)}°C. Tính nhiệt độ trung bình (làm tròn 1 chữ số thập phân).`, total/3, `(${fmt(a)} + ${fmt(b)} + ${fmt(c)}) / 3 = ${fmt(total/3)}°C`);
+            }},
+            { id: 'compare', title: '3. Chênh lệch & gấp mấy lần', make: () => {
+                const a=randInt(35,180), b=randInt(5,30);
+                return Math.random()<.5
+                    ? practiceQ(`Hai khu vực có lượng mưa lần lượt ${a} mm và ${b} mm. Chênh lệch là bao nhiêu mm?`, Math.abs(a-b), `${a} - ${b} = ${Math.abs(a-b)}`)
+                    : practiceQ(`Thể tích nước hồ là ${a*100} km³, nước sông là ${b*100} km³. Hồ gấp mấy lần sông? (làm tròn 1 chữ số thập phân).`, (a/b), `${a*100} / ${b*100} = ${fmt(a/b)} lần`);
+            }},
+            { id: 'percent', title: '4. Tỉ trọng (%) & phần nghìn (‰)', make: () => {
+                const a=randInt(20,80), b=randInt(20,80);
+                return Math.random()<.5
+                    ? practiceQ(`Một thành phần có giá trị ${a}, tổng là ${a+b}. Tính tỉ trọng thành phần đó (%), làm tròn 1 chữ số thập phân.`, a/(a+b)*100, `${a} / ${a+b} × 100 = ${fmt(a/(a+b)*100)}%`)
+                    : practiceQ(`Đại lượng A là ${a*10}, đại lượng B là ${b*100}. A bằng bao nhiêu ‰ của B? (làm tròn 1 chữ số thập phân).`, (a*10)/(b*100)*1000, `(${a*10} / ${b*100}) × 1000 = ${fmt((a*10)/(b*100)*1000)}‰`);
+            }},
+            { id: 'growth', title: '5. Tốc độ tăng trưởng / mức thay đổi', make: () => {
+                const before=randInt(40,160), after=randInt(40,190);
+                return Math.random()<.5
+                    ? practiceQ(`Giá trị năm trước là ${before}, năm sau là ${after}. Năm sau bằng bao nhiêu % năm trước? (làm tròn 1 chữ số thập phân).`, after/before*100, `(${after} / ${before}) × 100 = ${fmt(after/before*100)}%`)
+                    : practiceQ(`Tỉ trọng năm trước là ${fmt(before/10)}%, năm sau là ${fmt(after/10)}%. Tỉ trọng tăng/giảm bao nhiêu điểm %?`, Math.abs(after-before)/10, `|${fmt(after/10)} - ${fmt(before/10)}| = ${fmt(Math.abs(after-before)/10)} điểm %`);
+            }},
+            { id: 'foehn', title: '6. Gió phơn (mô hình giả định)', make: () => {
+                const base=randInt(18,30), up=randInt(800,1800), down=randInt(500,1300);
+                const summit=base-0.6*up/100, final=summit+down/100;
+                return Math.random()<.5
+                    ? practiceQ(`Không khí ở chân sườn đón gió có nhiệt độ ${base}°C. Lên núi cao thêm ${up} m, nhiệt độ giảm 0,6°C/100 m. Nhiệt độ ở đỉnh là bao nhiêu °C?`, summit, `${base} - 0,6 × (${up}/100) = ${fmt(summit)}°C`)
+                    : practiceQ(`Không khí ở chân sườn khuất gió có nhiệt độ ${fmt(summit)}°C. Khi xuống thấp ${down} m, nhiệt độ tăng 1°C/100 m. Nhiệt độ ở chân núi là bao nhiêu °C?`, final, `${fmt(summit)} + ${down}/100 = ${fmt(final)}°C`);
+            }},
+            { id: 'sumdiff', title: '7. Bài toán tổng – hiệu', make: () => {
+                const small=randInt(12,55), diff=randInt(4,30), large=small+diff, sum=small+large;
+                return Math.random()<.5
+                    ? practiceQ(`Hai giá trị có tổng là ${sum}, hiệu là ${diff}. Tìm giá trị lớn.`, large, `(${sum} + ${diff}) / 2 = ${large}`)
+                    : practiceQ(`Hai giá trị có tổng là ${sum}, hiệu là ${diff}. Tìm giá trị bé.`, small, `(${sum} - ${diff}) / 2 = ${small}`);
+            }}
+        ];
+        let practiceCurrent = 'range';
+        let practiceSet = {};
+
+        function randInt(min,max) { return Math.floor(Math.random()*(max-min+1))+min; }
+        function fmt(n) { return Number(n.toFixed(1)).toString().replace('.', ','); }
+        function practiceQ(text, answer, solution) {
+            return { text, answer: Number(answer.toFixed(1)), solution };
+        }
+        function makePracticeSet() {
+            practiceSet = {};
+            PRACTICE_SECTIONS.forEach(section => {
+                practiceSet[section.id] = Array.from({length: 5}, () => section.make());
+                practiceSet[section.id].sort(() => Math.random() - .5);
+            });
+            renderPractice();
+        }
+        function renderPracticeTabs() {
+            document.getElementById('practice-sections').innerHTML = PRACTICE_SECTIONS.map(s =>
+                `<button type="button" data-practice-section="${s.id}" class="px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold border transition-colors ${s.id===practiceCurrent?'bg-indigo-600 text-white border-indigo-600':'bg-slate-50 text-slate-700 border-slate-200 hover:bg-indigo-50'}">${s.title}</button>`
+            ).join('');
+        }
+        function renderPractice() {
+            renderPracticeTabs();
+            const section = PRACTICE_SECTIONS.find(s=>s.id===practiceCurrent);
+            document.getElementById('practice-section-title').textContent = section.title;
+            document.getElementById('practice-count').textContent = '5 câu • Đề được xáo trộn';
+            document.getElementById('practice-questions').innerHTML = (practiceSet[practiceCurrent]||[]).map((q,i)=>`
+                <article class="rounded-xl border border-slate-200 bg-slate-50/70 p-3 sm:p-4">
+                    <div class="flex items-center justify-between gap-2 mb-2">
+                        <span class="text-xs font-extrabold px-2.5 py-1 rounded-lg bg-slate-800 text-white">Câu ${i+1}</span>
+                        <span id="practice-status-${i}" class="text-xs font-semibold text-slate-500">Chưa xem kết quả</span>
+                    </div>
+                    <p class="text-sm leading-relaxed font-medium text-slate-800">${q.text}</p>
+                    <div class="mt-3 flex flex-wrap gap-2">
+                        <input id="practice-answer-${i}" type="text" inputmode="decimal" placeholder="Nhập đáp án..."
+                            class="w-full sm:w-48 px-3 py-2.5 rounded-xl border border-slate-300 bg-white text-sm outline-none focus:ring-2 focus:ring-indigo-100">
+                        <button type="button" data-practice-check="${i}" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold">Xem kết quả</button>
+                    </div>
+                    <div id="practice-result-${i}" class="hidden mt-3 rounded-lg p-3 text-sm"></div>
+                </article>`).join('');
+        }
+        function checkPractice(i) {
+            const q=practiceSet[practiceCurrent][i];
+            const raw=document.getElementById(`practice-answer-${i}`).value.trim().replace(',','.');
+            const result=document.getElementById(`practice-result-${i}`);
+            const status=document.getElementById(`practice-status-${i}`);
+            const value=Number(raw);
+            const ok=raw!=='' && Number.isFinite(value) && Math.abs(value-q.answer)<0.051;
+            result.classList.remove('hidden');
+            result.className=`mt-3 rounded-lg p-3 text-sm ${ok?'bg-emerald-50 border border-emerald-200 text-emerald-900':'bg-rose-50 border border-rose-200 text-rose-900'}`;
+            result.innerHTML=`<div class="font-bold mb-1">${ok?'✓ Chính xác!':'Chưa chính xác.'} Đáp án: ${fmt(q.answer)}</div><div>${q.solution}</div>`;
+            status.textContent=ok?'Đúng':'Sai';
+            status.className=`text-xs font-bold ${ok?'text-emerald-700':'text-rose-700'}`;
+        }
+        function bindPracticeEvents() {
+            document.getElementById('practice-sections').addEventListener('click',e=>{
+                const btn=e.target.closest('[data-practice-section]');
+                if(!btn)return;
+                practiceCurrent=btn.dataset.practiceSection;
+                renderPractice();
+            });
+            document.getElementById('practice-questions').addEventListener('click',e=>{
+                const btn=e.target.closest('[data-practice-check]');
+                if(btn)checkPractice(Number(btn.dataset.practiceCheck));
+            });
+            document.getElementById('practice-new-set').addEventListener('click',makePracticeSet);
+        }
+
         // Khởi chạy ứng dụng
         initState();
         updateStats();
         renderNavGrid();
         renderAllQuestions();
         bindEvents();
+        makePracticeSet();
+        bindPracticeEvents();
     </script>
 </body>
 </html>
