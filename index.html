@@ -218,8 +218,8 @@ html { scroll-behavior: smooth; }
             <div class="p-4 sm:p-6 bg-gradient-to-r from-indigo-50 via-sky-50 to-emerald-50 border-b border-indigo-100">
                 <div class="flex flex-wrap items-center justify-between gap-3">
                     <div>
-                        <h2 class="text-lg font-extrabold text-slate-900">LUYỆN TẬP THEO TỪNG DẠNG</h2>
-                        <p class="text-sm text-slate-600 mt-1">Chọn dạng bài → chọn câu → nhập đáp án → bấm “Xem kết quả”. Mỗi lần tạo đề mới sẽ đảo câu và đổi số liệu.</p>
+                        <h2 class="text-lg font-extrabold text-slate-900">LUYỆN TẬP THEO TỪNG DẠNG <span class="ml-1 inline-flex rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-bold text-emerald-700">ÔN TẬP · KHÔNG TÍNH ĐIỂM</span></h2>
+                        <p class="text-sm text-slate-600 mt-1">Khu vực tự luyện: chọn dạng bài → chọn câu → nhập đáp án → bấm “Xem kết quả”. Không cộng vào điểm bài kiểm tra.</p>
                     </div>
                     <button type="button" id="practice-new-set" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold shadow-sm">↻ Tạo đề mới</button>
                 </div>
@@ -378,6 +378,10 @@ html { scroll-behavior: smooth; }
         // ============================================================
         let userState = {};
         let currentFilter = 'all';
+        const TEST_STARTED_KEY = 'dia-li-10-test-started';
+        const TEST_VIOLATIONS_KEY = 'dia-li-10-test-violations';
+        let testStarted = localStorage.getItem(TEST_STARTED_KEY) === '1';
+        let pendingTabWarning = false;
 
         function initState() {
             userState = {};
@@ -512,12 +516,15 @@ html { scroll-behavior: smooth; }
                 ? 'border-rose-400 bg-rose-50 text-rose-900 focus:ring-rose-200'
                 : 'border-slate-300 bg-white text-slate-900 focus:border-indigo-500 focus:ring-indigo-100';
 
-            const showFormulaBox = st.status === 'wrong' || st.showHint;
+            const isChecked = st.status !== 'idle';
+            const showFormulaBox = isChecked && st.showHint;
+            const points = (10 / QUESTIONS.length).toLocaleString('vi-VN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
             return `
                 <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
-                    <div class="flex items-center gap-2">
+                    <div class="flex items-center gap-2 flex-wrap">
                         <span class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-extrabold bg-slate-900 text-white">Câu ${q.id}</span>
+                        <span class="inline-flex items-center px-2 py-1 rounded-lg text-xs font-bold bg-violet-100 text-violet-800">${points} điểm</span>
                         ${isAdv ? '<span class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-bold bg-amber-100 text-amber-800 border border-amber-200">Nâng cao</span>' : ''}
                     </div>
                     <div>${badgeHTML}</div>
@@ -532,16 +539,13 @@ html { scroll-behavior: smooth; }
                         inputmode="decimal"
                         data-qid="${q.id}"
                         value="${escapeHtml(st.input)}"
-                        placeholder="Nhập đáp án số..."
+                        placeholder="${isChecked ? 'Đã khóa câu trả lời' : 'Nhập đáp án số...'}"
+                        ${isChecked ? 'disabled' : ''}
                         class="answer-input w-full sm:w-52 px-3.5 py-2.5 rounded-xl border text-sm font-semibold outline-none focus:ring-2 transition-all ${inputCls}"
                     />
                     <div class="flex flex-wrap items-center gap-2">
-                        <button type="button" data-action="check" data-qid="${q.id}" class="px-4 py-2.5 rounded-xl text-sm font-semibold bg-indigo-600 hover:bg-indigo-700 text-white transition-colors shadow-sm">
-                            Kiểm tra
-                        </button>
-                        <button type="button" data-action="toggle-hint" data-qid="${q.id}" class="px-3.5 py-2.5 rounded-xl text-sm font-semibold border border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 transition-colors">
-                            ${st.showHint ? 'Ẩn công thức' : 'Xem công thức / Đáp án'}
-                        </button>
+                        ${!isChecked ? `<button type="button" data-action="check" data-qid="${q.id}" class="px-4 py-2.5 rounded-xl text-sm font-semibold bg-indigo-600 hover:bg-indigo-700 text-white transition-colors shadow-sm">Kiểm tra</button>` : '<span class="px-3 py-2.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-600">Đã khóa câu trả lời</span>'}
+                        ${isChecked ? `<button type="button" data-action="toggle-hint" data-qid="${q.id}" class="px-3.5 py-2.5 rounded-xl text-sm font-semibold border border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 transition-colors">${st.showHint ? 'Ẩn công thức' : 'Xem công thức / Đáp án'}</button>` : ''}
                     </div>
                 </div>
 
@@ -597,9 +601,11 @@ html { scroll-behavior: smooth; }
         function checkQuestion(id) {
             const q = QUESTIONS.find(item => item.id === id);
             if (!q) return;
+            if (userState[id].status !== 'idle') return; // Đã nộp thì khóa, không cho kiểm tra lại
+            if (!String(userState[id].input).trim()) { alert('Bạn hãy nhập đáp án trước khi kiểm tra nhé.'); return; }
             const ok = isAnswerCorrect(q.answer, userState[id].input);
             userState[id].status = ok ? 'correct' : 'wrong';
-            if (!ok) userState[id].showHint = true;
+            userState[id].showHint = false; // Chỉ hiện lời giải khi người dùng bấm nút sau khi chấm
             saveProgress();
 
             updateStats();
@@ -614,7 +620,7 @@ html { scroll-behavior: smooth; }
         }
 
         function toggleHint(id) {
-            if (!userState[id]) return;
+            if (!userState[id] || userState[id].status === 'idle') return;
             userState[id].showHint = !userState[id].showHint;
             saveProgress();
             updateSingleCard(id);
@@ -644,12 +650,57 @@ html { scroll-behavior: smooth; }
         // 5. GẮN SỰ KIỆN
         // ============================================================
         function bindEvents() {
-            // Bắt đầu làm bài: ẩn hoàn toàn khu vực công thức
+            // Bắt đầu bài kiểm tra: ẩn cả công thức và khu vực luyện tập (luyện tập không tính điểm).
             const formulaSection = document.getElementById('formulas-content').closest('section');
-            document.getElementById('start-test-btn').addEventListener('click', () => {
+            const practiceLab = document.getElementById('practice-lab');
+            const startBtn = document.getElementById('start-test-btn');
+            function applyTestStartedView() {
+                if (testStarted) {
+                    formulaSection.classList.add('hidden');
+                    practiceLab.classList.add('hidden');
+                    startBtn.classList.add('hidden');
+                }
+            }
+            applyTestStartedView();
+            startBtn.addEventListener('click', () => {
+                testStarted = true;
+                localStorage.setItem(TEST_STARTED_KEY, '1');
                 formulaSection.classList.add('hidden');
-                document.getElementById('practice-lab').scrollIntoView({ behavior: 'smooth', block: 'start' });
+                practiceLab.classList.add('hidden');
+                startBtn.classList.add('hidden');
+                document.getElementById('filter-bar').scrollIntoView({ behavior: 'smooth', block: 'start' });
             });
+
+            // Cảnh báo khi chuyển tab/rời trang; đủ 3 lần thì hủy bài và xóa tiến độ.
+            document.addEventListener('visibilitychange', () => {
+                if (!testStarted) return;
+                if (document.hidden) {
+                    let n = Number(localStorage.getItem(TEST_VIOLATIONS_KEY) || '0') + 1;
+                    localStorage.setItem(TEST_VIOLATIONS_KEY, String(n));
+                    pendingTabWarning = true;
+                    if (n >= 3) cancelTestForTabSwitch();
+                } else if (pendingTabWarning) {
+                    pendingTabWarning = false;
+                    const n = Number(localStorage.getItem(TEST_VIOLATIONS_KEY) || '0');
+                    if (n < 3) alert(`Cảnh báo: Bạn đã rời khỏi trang/tab ${n}/3 lần. Đến lần thứ 3, bài làm sẽ bị hủy.`);
+                }
+            });
+            window.addEventListener('pagehide', () => {
+                // visibilitychange xử lý bộ đếm; pagehide chỉ là tín hiệu rời trang, không cộng thêm để tránh đếm trùng.
+            });
+            function cancelTestForTabSwitch() {
+                localStorage.removeItem('dia-li-10-bo-1-progress');
+                localStorage.removeItem(TEST_STARTED_KEY);
+                localStorage.removeItem(TEST_VIOLATIONS_KEY);
+                testStarted = false;
+                initState();
+                formulaSection.classList.remove('hidden');
+                practiceLab.classList.remove('hidden');
+                startBtn.classList.remove('hidden');
+                updateStats(); renderNavGrid(); setFilter('all');
+                alert('Vì bạn đã rời web/tab 3 lần nên bài của bạn đã hủy. Vui lòng ôn công thức kĩ và tránh gian lận thêm lần nữa !');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            }
 
             // Thu gọn / Mở rộng khu vực tổng hợp công thức
             const toggleBtn = document.getElementById('toggle-formulas-btn');
@@ -688,6 +739,7 @@ html { scroll-behavior: smooth; }
             container.addEventListener('input', (e) => {
                 if (e.target.classList.contains('answer-input')) {
                     const id = Number(e.target.dataset.qid);
+                    if (userState[id].status !== 'idle') { e.target.value = userState[id].input; return; }
                     userState[id].input = e.target.value;
                     saveProgress();
                 }
@@ -725,9 +777,14 @@ html { scroll-behavior: smooth; }
             document.getElementById('modal-confirm').addEventListener('click', () => {
                 modal.classList.add('hidden');
                 localStorage.removeItem('dia-li-10-bo-1-progress');
+                localStorage.removeItem(TEST_STARTED_KEY);
+                localStorage.removeItem(TEST_VIOLATIONS_KEY);
+                testStarted = false;
                 initState();
                 // Làm lại bài sẽ đưa khu vực công thức trở lại để ôn tập trước khi bắt đầu
                 document.getElementById('formulas-content').closest('section').classList.remove('hidden');
+                document.getElementById('practice-lab').classList.remove('hidden');
+                document.getElementById('start-test-btn').classList.remove('hidden');
                 updateStats();
                 renderNavGrid();
                 setFilter('all');
