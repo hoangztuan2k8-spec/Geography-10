@@ -237,7 +237,7 @@ html { scroll-behavior: smooth; }
         </section>
 
         <!-- Bố cục 2 cột: Trái (Bộ lọc + Danh sách câu hỏi) / Phải (Bảng điều hướng nhanh 1–40) -->
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <div id="test-area" class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start force-hidden">
 
             <!-- Cột trái -->
             <div class="lg:col-span-8 xl:col-span-9 space-y-4">
@@ -656,11 +656,18 @@ html { scroll-behavior: smooth; }
             const formulaSection = document.getElementById('formulas-content').closest('section');
             const practiceLab = document.getElementById('practice-lab');
             const startBtn = document.getElementById('start-test-btn');
+            const testArea = document.getElementById('test-area');
             function applyTestStartedView() {
                 if (testStarted) {
                     formulaSection.classList.add('force-hidden');
                     practiceLab.classList.add('force-hidden');
                     startBtn.classList.add('force-hidden');
+                    testArea.classList.remove('force-hidden');
+                } else {
+                    testArea.classList.add('force-hidden');
+                    formulaSection.classList.remove('force-hidden');
+                    practiceLab.classList.remove('force-hidden');
+                    startBtn.classList.remove('force-hidden');
                 }
             }
             applyTestStartedView();
@@ -670,6 +677,7 @@ html { scroll-behavior: smooth; }
                 formulaSection.classList.add('force-hidden');
                 practiceLab.classList.add('force-hidden');
                 startBtn.classList.add('force-hidden');
+                testArea.classList.remove('force-hidden');
                 document.getElementById('filter-bar').scrollIntoView({ behavior: 'smooth', block: 'start' });
             });
 
@@ -699,6 +707,7 @@ html { scroll-behavior: smooth; }
                 formulaSection.classList.remove('force-hidden');
                 practiceLab.classList.remove('force-hidden');
                 startBtn.classList.remove('force-hidden');
+                testArea.classList.add('force-hidden');
                 updateStats(); renderNavGrid(); setFilter('all');
                 alert('Vì bạn đã rời web/tab 3 lần nên bài của bạn đã hủy. Vui lòng ôn công thức kĩ và tránh gian lận thêm lần nữa !');
                 window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -787,6 +796,7 @@ html { scroll-behavior: smooth; }
                 document.getElementById('formulas-content').closest('section').classList.remove('force-hidden');
                 document.getElementById('practice-lab').classList.remove('force-hidden');
                 document.getElementById('start-test-btn').classList.remove('force-hidden');
+                document.getElementById('test-area').classList.add('force-hidden');
                 updateStats();
                 renderNavGrid();
                 setFilter('all');
