@@ -40,8 +40,7 @@ html { scroll-behavior: smooth; }
         ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
         ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
 
-    </style>
-<style>.hidden{display:none!important}</style>
+</style>
 </head>
 <body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
 
@@ -110,12 +109,15 @@ html { scroll-behavior: smooth; }
                         </p>
                     </div>
                 </div>
+                <div class="flex flex-wrap items-center gap-2">
+                <button id="start-test-btn" type="button" class="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl text-sm font-bold bg-indigo-600 text-white hover:bg-indigo-700 transition-all shadow-sm">▶ Bắt đầu làm bài</button>
                 <button id="toggle-formulas-btn" type="button" class="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold bg-white text-indigo-700 border border-indigo-200 hover:bg-indigo-50 transition-all shadow-sm self-start sm:self-auto">
                     <span id="toggle-formulas-text">Thu gọn</span>
                     <svg id="toggle-formulas-icon" class="w-4 h-4 transition-transform duration-200" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 15l7-7 7 7"></path>
                     </svg>
                 </button>
+                </div>
             </div>
 
             <div id="formulas-content" class="p-4 sm:p-6">
@@ -223,31 +225,12 @@ html { scroll-behavior: smooth; }
                 </div>
             </div>
             <div class="p-4 sm:p-6">
-                <div id="practice-prestart" class="rounded-xl border border-amber-200 bg-amber-50 p-4 mb-4">
-                    <h3 class="font-extrabold text-amber-900 mb-2">Ôn công thức trước khi làm bài</h3>
-                    <div class="text-sm text-amber-950 space-y-1 mb-4">
-                        <p>• Biên độ nhiệt = Nhiệt độ cao nhất − thấp nhất.</p>
-                        <p>• Tổng = cộng các giá trị; Trung bình = Tổng / số giá trị.</p>
-                        <p>• Chênh lệch = |A − B|; Gấp mấy lần = A / B.</p>
-                        <p>• Tỉ trọng (%) = Thành phần / Tổng × 100; Phần nghìn (‰) = A / B × 1000.</p>
-                        <p>• Tốc độ tăng trưởng (%) = Năm sau / Năm trước × 100.</p>
-                        <p>• Gió phơn: lên cao giảm 0,6°C/100 m; xuống thấp tăng 1°C/100 m.</p>
-                        <p>• Số lớn = (Tổng + Hiệu)/2; số bé = (Tổng − Hiệu)/2.</p>
-                    </div>
-                    <button id="practice-start" type="button" class="px-5 py-2.5 rounded-xl bg-emerald-600 text-white font-bold">Mình đã sẵn sàng – Bắt đầu làm bài</button>
-                </div>
-                <div id="practice-live" class="hidden">
-                <div class="flex flex-wrap items-center gap-3 mb-3 text-sm">
-                    <span>Đúng: <b id="practice-correct">0</b></span><span>Sai: <b id="practice-wrong">0</b></span><span>Điểm: <b id="practice-score">0/10</b></span><span id="practice-total-status" class="font-semibold text-indigo-700">Đã làm 0/5 câu</span>
-                </div>
                 <div id="practice-sections" class="flex flex-wrap gap-2 mb-4"></div>
                 <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
                     <h3 id="practice-section-title" class="font-bold text-slate-900">Chọn một dạng bài</h3>
                     <span id="practice-count" class="text-xs text-slate-500"></span>
                 </div>
                 <div id="practice-questions" class="space-y-3"></div>
-                <div id="practice-final" class="hidden mt-4 rounded-xl bg-indigo-50 border border-indigo-200 p-4 font-bold"></div>
-                </div>
             </div>
         </section>
 
@@ -661,6 +644,13 @@ html { scroll-behavior: smooth; }
         // 5. GẮN SỰ KIỆN
         // ============================================================
         function bindEvents() {
+            // Bắt đầu làm bài: ẩn hoàn toàn khu vực công thức
+            const formulaSection = document.getElementById('formulas-content').closest('section');
+            document.getElementById('start-test-btn').addEventListener('click', () => {
+                formulaSection.classList.add('hidden');
+                document.getElementById('practice-lab').scrollIntoView({ behavior: 'smooth', block: 'start' });
+            });
+
             // Thu gọn / Mở rộng khu vực tổng hợp công thức
             const toggleBtn = document.getElementById('toggle-formulas-btn');
             const formulasContent = document.getElementById('formulas-content');
@@ -736,6 +726,8 @@ html { scroll-behavior: smooth; }
                 modal.classList.add('hidden');
                 localStorage.removeItem('dia-li-10-bo-1-progress');
                 initState();
+                // Làm lại bài sẽ đưa khu vực công thức trở lại để ôn tập trước khi bắt đầu
+                document.getElementById('formulas-content').closest('section').classList.remove('hidden');
                 updateStats();
                 renderNavGrid();
                 setFilter('all');
@@ -793,10 +785,6 @@ html { scroll-behavior: smooth; }
         ];
         let practiceCurrent = 'range';
         let practiceSet = {};
-        let practiceStarted = false;
-        let practiceAnswers = {};
-        let practiceWarnings = 0;
-        let practiceCancelled = false;
 
         function randInt(min,max) { return Math.floor(Math.random()*(max-min+1))+min; }
         function fmt(n) { return Number(n.toFixed(1)).toString().replace('.', ','); }
@@ -805,12 +793,10 @@ html { scroll-behavior: smooth; }
         }
         function makePracticeSet() {
             practiceSet = {};
-            practiceAnswers = {};
             PRACTICE_SECTIONS.forEach(section => {
-                practiceSet[section.id] = Array.from({length: 5}, () => section.make()).sort(() => Math.random() - .5);
-                practiceAnswers[section.id] = Array(5).fill(null);
+                practiceSet[section.id] = Array.from({length: 5}, () => section.make());
+                practiceSet[section.id].sort(() => Math.random() - .5);
             });
-            practiceCancelled = false;
             renderPractice();
         }
         function renderPracticeTabs() {
@@ -819,80 +805,50 @@ html { scroll-behavior: smooth; }
             ).join('');
         }
         function renderPractice() {
-            if (!practiceStarted) return;
             renderPracticeTabs();
             const section = PRACTICE_SECTIONS.find(s=>s.id===practiceCurrent);
             document.getElementById('practice-section-title').textContent = section.title;
-            document.getElementById('practice-count').textContent = '5 câu • Mỗi câu 2 điểm';
-            const answers = practiceAnswers[practiceCurrent] || Array(5).fill(null);
-            document.getElementById('practice-questions').innerHTML = (practiceSet[practiceCurrent]||[]).map((q,i)=>{
-                const a=answers[i];
-                return `<article class="rounded-xl border border-slate-200 bg-slate-50/70 p-3 sm:p-4">
-                    <div class="flex items-center justify-between gap-2 mb-2"><span class="text-xs font-extrabold px-2.5 py-1 rounded-lg bg-slate-800 text-white">Câu ${i+1} • 2 điểm</span><span id="practice-status-${i}" class="text-xs font-semibold ${a?(a.ok?'text-emerald-700':'text-rose-700'):'text-slate-500'}">${a?(a.ok?'Đúng':'Sai'):'Chưa làm'}</span></div>
+            document.getElementById('practice-count').textContent = '5 câu • Đề được xáo trộn';
+            document.getElementById('practice-questions').innerHTML = (practiceSet[practiceCurrent]||[]).map((q,i)=>`
+                <article class="rounded-xl border border-slate-200 bg-slate-50/70 p-3 sm:p-4">
+                    <div class="flex items-center justify-between gap-2 mb-2">
+                        <span class="text-xs font-extrabold px-2.5 py-1 rounded-lg bg-slate-800 text-white">Câu ${i+1}</span>
+                        <span id="practice-status-${i}" class="text-xs font-semibold text-slate-500">Chưa xem kết quả</span>
+                    </div>
                     <p class="text-sm leading-relaxed font-medium text-slate-800">${q.text}</p>
-                    <div class="mt-3 flex flex-wrap gap-2"><input id="practice-answer-${i}" type="text" inputmode="decimal" placeholder="Nhập đáp án..." ${a?'disabled':''} value="${a?String(a.raw).replace(/"/g,'&quot;'):''}" class="w-full sm:w-48 px-3 py-2.5 rounded-xl border border-slate-300 bg-white text-sm outline-none focus:ring-2 focus:ring-indigo-100"><button type="button" data-practice-check="${i}" ${a?'disabled':''} class="px-4 py-2.5 rounded-xl ${a?'bg-slate-400':'bg-indigo-600 hover:bg-indigo-700'} text-white text-sm font-bold">Chốt đáp án</button></div>
-                    <div id="practice-result-${i}" class="${a?'':'hidden'} mt-3 rounded-lg p-3 text-sm ${a?(a.ok?'bg-emerald-50 border border-emerald-200 text-emerald-900':'bg-rose-50 border border-rose-200 text-rose-900'):''}">${a?`<div class="font-bold mb-1">${a.ok?'✓ Chính xác!':'✗ Chưa chính xác.'} Đáp án: ${fmt(q.answer)}</div><div>${q.solution}</div>`:''}</div>
-                </article>`;
-            }).join('');
-            updatePracticeStats();
-        }
-        function updatePracticeStats(){
-            const a=practiceAnswers[practiceCurrent]||[];
-            const done=a.filter(Boolean).length, correct=a.filter(x=>x&&x.ok).length, wrong=done-correct;
-            document.getElementById('practice-correct').textContent=correct;
-            document.getElementById('practice-wrong').textContent=wrong;
-            document.getElementById('practice-score').textContent=`${correct*2}/10`;
-            document.getElementById('practice-total-status').textContent=`Đã làm ${done}/5 câu`;
-            const final=document.getElementById('practice-final');
-            if(done===5){final.classList.remove('hidden');final.textContent=`Hoàn thành! Bạn đúng ${correct}/5 câu, sai ${wrong}/5 câu. Điểm: ${correct*2}/10.`;}
-            else final.classList.add('hidden');
+                    <div class="mt-3 flex flex-wrap gap-2">
+                        <input id="practice-answer-${i}" type="text" inputmode="decimal" placeholder="Nhập đáp án..."
+                            class="w-full sm:w-48 px-3 py-2.5 rounded-xl border border-slate-300 bg-white text-sm outline-none focus:ring-2 focus:ring-indigo-100">
+                        <button type="button" data-practice-check="${i}" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold">Xem kết quả</button>
+                    </div>
+                    <div id="practice-result-${i}" class="hidden mt-3 rounded-lg p-3 text-sm"></div>
+                </article>`).join('');
         }
         function checkPractice(i) {
-            if(practiceAnswers[practiceCurrent][i]) return;
             const q=practiceSet[practiceCurrent][i];
-            const input=document.getElementById(`practice-answer-${i}`);
-            const raw=input.value.trim().replace(',','.');
-            if(raw===''){input.focus();return;}
+            const raw=document.getElementById(`practice-answer-${i}`).value.trim().replace(',','.');
+            const result=document.getElementById(`practice-result-${i}`);
+            const status=document.getElementById(`practice-status-${i}`);
             const value=Number(raw);
-            const ok=Number.isFinite(value) && Math.abs(value-q.answer)<0.051;
-            practiceAnswers[practiceCurrent][i]={ok,raw};
-            renderPractice();
-        }
-        function cancelPracticeForLeaving(){
-            practiceCancelled=true; practiceStarted=false; practiceWarnings=0;
-            practiceAnswers={};
-            document.getElementById('practice-live').classList.add('hidden');
-            document.getElementById('practice-prestart').classList.remove('hidden');
-            document.getElementById('practice-prestart').innerHTML=`<h3 class="font-extrabold text-rose-900 mb-2">Bài làm đã bị hủy</h3><p class="text-sm text-rose-900">Vì bạn đã rời web/tab 3 lần nên bài của bạn đã hủy. Vui lòng ôn công thức kĩ và tránh gian lận thêm lần nữa !</p><button id="practice-start-again" type="button" class="mt-3 px-5 py-2.5 rounded-xl bg-indigo-600 text-white font-bold">Quay lại ôn công thức</button>`;
-            document.getElementById('practice-start-again').addEventListener('click',()=>location.reload());
+            const ok=raw!=='' && Number.isFinite(value) && Math.abs(value-q.answer)<0.051;
+            result.classList.remove('hidden');
+            result.className=`mt-3 rounded-lg p-3 text-sm ${ok?'bg-emerald-50 border border-emerald-200 text-emerald-900':'bg-rose-50 border border-rose-200 text-rose-900'}`;
+            result.innerHTML=`<div class="font-bold mb-1">${ok?'✓ Chính xác!':'Chưa chính xác.'} Đáp án: ${fmt(q.answer)}</div><div>${q.solution}</div>`;
+            status.textContent=ok?'Đúng':'Sai';
+            status.className=`text-xs font-bold ${ok?'text-emerald-700':'text-rose-700'}`;
         }
         function bindPracticeEvents() {
-            document.getElementById('practice-start').addEventListener('click',()=>{
-                practiceStarted=true; practiceCancelled=false;
-                document.getElementById('practice-prestart').classList.add('hidden');
-                document.getElementById('practice-live').classList.remove('hidden');
-                makePracticeSet();
-            });
             document.getElementById('practice-sections').addEventListener('click',e=>{
-                const btn=e.target.closest('[data-practice-section]'); if(!btn)return;
-                practiceCurrent=btn.dataset.practiceSection; renderPractice();
-            });
-            document.getElementById('practice-questions').addEventListener('click',e=>{
-                const btn=e.target.closest('[data-practice-check]'); if(btn)checkPractice(Number(btn.dataset.practiceCheck));
-            });
-            document.getElementById('practice-new-set').addEventListener('click',()=>{
-                if(!practiceStarted)return;
-                practiceAnswers[practiceCurrent]=Array(5).fill(null);
-                practiceSet[practiceCurrent]=Array.from({length:5},()=>PRACTICE_SECTIONS.find(s=>s.id===practiceCurrent).make()).sort(()=>Math.random()-.5);
+                const btn=e.target.closest('[data-practice-section]');
+                if(!btn)return;
+                practiceCurrent=btn.dataset.practiceSection;
                 renderPractice();
             });
-            document.addEventListener('visibilitychange',()=>{
-                if(document.hidden && practiceStarted && !practiceCancelled){
-                    practiceWarnings++;
-                    if(practiceWarnings>=3)cancelPracticeForLeaving();
-                    else alert(`Cảnh báo ${practiceWarnings}/3: Không rời khỏi trang hoặc chuyển tab khi đang làm bài.`);
-                }
+            document.getElementById('practice-questions').addEventListener('click',e=>{
+                const btn=e.target.closest('[data-practice-check]');
+                if(btn)checkPractice(Number(btn.dataset.practiceCheck));
             });
+            document.getElementById('practice-new-set').addEventListener('click',makePracticeSet);
         }
 
         // Khởi chạy ứng dụng
@@ -901,9 +857,10 @@ html { scroll-behavior: smooth; }
         renderNavGrid();
         renderAllQuestions();
         bindEvents();
+        makePracticeSet();
         bindPracticeEvents();
 
-    </script>
+</script>
 
 </body>
 </html>
