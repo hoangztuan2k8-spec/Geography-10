@@ -34,6 +34,8 @@ html { scroll-behavior: smooth; }
         .question-card {
             scroll-margin-top: 120px;
         }
+        /* Ẩn chắc chắn các khu vực ôn tập khi bài kiểm tra đã bắt đầu */
+        .force-hidden { display: none !important; }
         /* Thanh cuộn gọn đẹp */
         ::-webkit-scrollbar { width: 8px; height: 8px; }
         ::-webkit-scrollbar-track { background: #f1f5f9; }
@@ -656,18 +658,18 @@ html { scroll-behavior: smooth; }
             const startBtn = document.getElementById('start-test-btn');
             function applyTestStartedView() {
                 if (testStarted) {
-                    formulaSection.classList.add('hidden');
-                    practiceLab.classList.add('hidden');
-                    startBtn.classList.add('hidden');
+                    formulaSection.classList.add('force-hidden');
+                    practiceLab.classList.add('force-hidden');
+                    startBtn.classList.add('force-hidden');
                 }
             }
             applyTestStartedView();
             startBtn.addEventListener('click', () => {
                 testStarted = true;
                 localStorage.setItem(TEST_STARTED_KEY, '1');
-                formulaSection.classList.add('hidden');
-                practiceLab.classList.add('hidden');
-                startBtn.classList.add('hidden');
+                formulaSection.classList.add('force-hidden');
+                practiceLab.classList.add('force-hidden');
+                startBtn.classList.add('force-hidden');
                 document.getElementById('filter-bar').scrollIntoView({ behavior: 'smooth', block: 'start' });
             });
 
@@ -694,9 +696,9 @@ html { scroll-behavior: smooth; }
                 localStorage.removeItem(TEST_VIOLATIONS_KEY);
                 testStarted = false;
                 initState();
-                formulaSection.classList.remove('hidden');
-                practiceLab.classList.remove('hidden');
-                startBtn.classList.remove('hidden');
+                formulaSection.classList.remove('force-hidden');
+                practiceLab.classList.remove('force-hidden');
+                startBtn.classList.remove('force-hidden');
                 updateStats(); renderNavGrid(); setFilter('all');
                 alert('Vì bạn đã rời web/tab 3 lần nên bài của bạn đã hủy. Vui lòng ôn công thức kĩ và tránh gian lận thêm lần nữa !');
                 window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -782,9 +784,9 @@ html { scroll-behavior: smooth; }
                 testStarted = false;
                 initState();
                 // Làm lại bài sẽ đưa khu vực công thức trở lại để ôn tập trước khi bắt đầu
-                document.getElementById('formulas-content').closest('section').classList.remove('hidden');
-                document.getElementById('practice-lab').classList.remove('hidden');
-                document.getElementById('start-test-btn').classList.remove('hidden');
+                document.getElementById('formulas-content').closest('section').classList.remove('force-hidden');
+                document.getElementById('practice-lab').classList.remove('force-hidden');
+                document.getElementById('start-test-btn').classList.remove('force-hidden');
                 updateStats();
                 renderNavGrid();
                 setFilter('all');
